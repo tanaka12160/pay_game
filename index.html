@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>暗号の部屋</title>
+<style>
+:root{
+  --bg:#0b1120;
+  --surface:#131d33;
+  --surface-hover:#1a2744;
+  --accent:#d4af37;
+  --accent-dim:#a67c00;
+  --accent-glow:rgba(212,175,55,0.2);
+  --text:#f0ece4;
+  --text-muted:#8b95a5;
+  --border:#1e3355;
+  --error:#c44545
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;justify-content:center;
+  padding:24px 12px 40px
+}
+.container{width:100%;max-width:480px}
+
+.header{text-align:center;margin-bottom:32px}
+.header h1{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:1.5rem;font-weight:400;
+  color:var(--accent);letter-spacing:.08em
+}
+.header-sub{font-size:.78rem;color:var(--text-muted);margin-top:6px}
+
+.rooms{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
+.room-card{
+  flex:1;max-width:148px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px 8px 14px;
+  text-align:center;
+  cursor:pointer;user-select:none;
+  transition:all .3s ease;position:relative
+}
+.room-card:active{transform:scale(.97)}
+.room-card.locked{opacity:.35;pointer-events:none}
+.room-card.solved{
+  border-color:var(--accent);
+  animation:glowPulse 2.5s ease-in-out infinite
+}
+.room-card.solved .room-check{display:block}
+.room-card.solved .room-lock{display:none}
+.room-check{display:none;position:absolute;top:-6px;right:-6px;font-size:1rem}
+.room-lock{font-size:.85rem;margin-bottom:2px}
+.room-icon{font-size:1.8rem;margin-bottom:8px}
+.room-name{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:.85rem;color:var(--text);margin-bottom:10px
+}
+.room-status{
+  font-size:.65rem;color:var(--text-muted);
+  margin-bottom:10px;min-height:1em;letter-spacing:.03em
+}
+.room-btn{
+  height:40px;padding:0 12px;width:100%;
+  background:transparent;
+  border:1px solid var(--accent);
+  color:var(--accent);border-radius:6px;
+  font-size:.8rem;cursor:pointer;
+  transition:all .2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.room-btn:active{background:var(--accent);color:var(--bg)}
+.room-card.solved .room-btn{background:var(--accent);color:var(--bg);opacity:.7}
+
+.divider{
+  display:flex;align-items:center;gap:12px;
+  margin:16px 0 20px;color:var(--text-muted);font-size:.7rem
+}
+.divider::before,.divider::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent-dim),transparent)
+}
+
+.exit-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px;text-align:center;
+  transition:all .3s ease
+}
+.exit-card.unlocked{
+  border-color:var(--accent);
+  box-shadow:0 0 20px var(--accent-glow);
+  cursor:pointer
+}
+.exit-card.unlocked:active{transform:scale(.98)}
+.exit-icon{font-size:1.8rem;margin-bottom:6px}
+.exit-title{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:1rem;color:var(--text);margin-bottom:4px
+}
+.exit-status{font-size:.75rem;color:var(--text-muted)}
+
+.puzzle-view{display:none}
+.puzzle-header{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:20px
+}
+.back-btn{
+  height:40px;padding:0 14px;
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text-muted);border-radius:6px;
+  font-size:.82rem;cursor:pointer;
+  transition:all .2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.back-btn:active{border-color:var(--accent);color:var(--accent)}
+.puzzle-room-name{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:.95rem;color:var(--accent)
+}
+.puzzle-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;padding:24px;
+  animation:fadeIn .35s ease
+}
+.puzzle-flavor{
+  font-size:.8rem;color:var(--text-muted);font-style:italic;
+  margin-bottom:16px;padding:8px 12px;
+  background:rgba(255,255,255,.03);
+  border-radius:6px;border-left:3px solid var(--border);
+  transition:border-color .3s,background .3s
+}
+.puzzle-flavor.highlighted{
+  border-left-color:var(--accent);
+  background:rgba(212,175,55,.07)
+}
+.puzzle-question{
+  font-size:.92rem;line-height:1.8;
+  margin-bottom:20px
+}
+
+.puzzle-input-row{display:flex;gap:8px;margin-bottom:10px}
+.puzzle-input-row input{
+  flex:1;height:48px;
+  border:2px solid var(--border);border-radius:8px;
+  padding:0 14px;font-size:1rem;
+  background:rgba(255,255,255,.05);color:var(--text);
+  outline:none;transition:border-color .2s;
+  -webkit-appearance:none;appearance:none
+}
+.puzzle-input-row input:focus{border-color:var(--accent)}
+.puzzle-input-row input.wrong{border-color:var(--error);animation:shake .4s ease}
+.puzzle-input-row input:disabled{opacity:.4}
+.puzzle-input-row button{
+  height:48px;min-width:72px;padding:0 16px;
+  background:var(--accent);color:var(--bg);
+  border:none;border-radius:8px;
+  font-size:.92rem;font-weight:600;cursor:pointer;
+  white-space:nowrap;transition:background .2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.puzzle-input-row button:active{background:#c49a20}
+.puzzle-input-row button:disabled{opacity:.4;cursor:default}
+.status-msg{
+  font-size:.82rem;min-height:1.4em;
+  margin-bottom:10px;transition:color .2s
+}
+.status-msg.correct{color:var(--accent);font-weight:600}
+.status-msg.wrong{color:var(--error)}
+
+.hints-section{margin-top:6px}
+.hint-btn{
+  display:block;width:100%;height:48px;
+  background:transparent;
+  border:1px solid var(--border);border-radius:6px;
+  margin-bottom:4px;padding:0 16px;
+  font-size:.85rem;color:var(--accent);cursor:pointer;
+  text-align:left;transition:all .2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.hint-btn:active{background:rgba(212,175,55,.1)}
+.hint-btn .hint-label{font-weight:600;color:var(--accent);margin-right:4px}
+.hint-content{
+  max-height:0;overflow:hidden;
+  transition:max-height .35s ease,padding .35s ease,opacity .35s ease;
+  padding:0 16px;font-size:.82rem;line-height:1.7;
+  color:var(--text-muted);
+  background:rgba(255,255,255,.03);
+  border-radius:0 0 6px 6px;
+  margin-top:-4px;margin-bottom:4px;opacity:0
+}
+.hint-content.open{max-height:300px;padding:12px 16px;opacity:1}
+
+.final-view{display:none}
+.final-header{text-align:center;margin-bottom:24px}
+.final-header .exit-icon{font-size:2.5rem}
+.final-header h2{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:1.15rem;color:var(--accent);margin-top:8px
+}
+.final-header p{font-size:.8rem;color:var(--text-muted);margin-top:4px}
+.final-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;padding:24px
+}
+.final-instruction{
+  font-size:.88rem;line-height:1.7;margin-bottom:18px;
+  color:var(--text-muted)
+}
+.final-input-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.final-input-row input{
+  width:80px;height:54px;
+  border:2px solid var(--border);border-radius:8px;
+  padding:0 14px;font-size:1.4rem;text-align:center;
+  background:rgba(255,255,255,.05);color:var(--accent);
+  outline:none;transition:border-color .2s;
+  -webkit-appearance:none;appearance:none
+}
+.final-input-row input:focus{border-color:var(--accent)}
+.final-input-row input.wrong{border-color:var(--error);animation:shake .4s ease}
+.final-input-row button{
+  height:54px;min-width:80px;padding:0 20px;
+  background:var(--accent);color:var(--bg);
+  border:none;border-radius:8px;
+  font-size:1rem;font-weight:700;cursor:pointer;
+  white-space:nowrap;transition:background .2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.final-input-row button:active{background:#c49a20}
+.final-input-row button:disabled{opacity:.4;cursor:default}
+.final-status-msg{font-size:.82rem;min-height:1.4em;margin-bottom:8px}
+
+.clear-screen{display:none;text-align:center;padding:20px 0}
+.clear-screen.visible{display:block;animation:fadeIn .5s ease}
+.clear-icon{font-size:3rem;margin-bottom:16px}
+.clear-screen h2{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:1.4rem;color:var(--accent);margin-bottom:6px
+}
+.clear-sub{font-size:.82rem;color:var(--text-muted);margin-bottom:22px}
+.clear-explain{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;padding:20px;
+  text-align:left;font-size:.83rem;line-height:1.8;
+  color:var(--text-muted);white-space:pre-wrap
+}
+.clear-btn{
+  display:inline-block;margin-top:22px;
+  height:48px;padding:0 28px;
+  background:var(--accent);color:var(--bg);
+  border:none;border-radius:8px;
+  font-size:1rem;font-weight:600;cursor:pointer;
+  transition:background .2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.clear-btn:active{background:#c49a20}
+
+.start-view{
+  position:fixed;inset:0;z-index:99998;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--bg);
+  animation:fadeIn .5s ease
+}
+.start-content{text-align:center;padding:40px 32px}
+.start-icon{font-size:4rem;margin-bottom:20px}
+.start-title{
+  font-size:2.2rem;font-weight:700;
+  color:var(--accent);margin-bottom:16px;
+  letter-spacing:3px
+}
+.start-subtitle{
+  font-size:.9rem;color:var(--text-muted);
+  line-height:1.8;margin-bottom:40px
+}
+.start-btn{
+  display:inline-block;padding:16px 48px;
+  background:var(--accent);color:var(--bg);
+  border:none;border-radius:10px;
+  font-size:1.15rem;font-weight:700;cursor:pointer;
+  transition:transform .2s,box-shadow .2s;
+  -webkit-tap-highlight-color:transparent
+}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(212,175,55,.3)}
+.start-btn:active{transform:translateY(0)}
+
+.jumpscare{
+  position:fixed;inset:0;z-index:99999;
+  pointer-events:none;
+  visibility:hidden;opacity:0
+}
+.jumpscare.active{
+  visibility:visible;opacity:1
+}
+.jumpscare canvas{
+  display:block;width:100%;height:100%
+}
+
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes glowPulse{
+  0%,100%{box-shadow:0 0 12px var(--accent-glow)}
+  50%{box-shadow:0 0 28px var(--accent-glow)}
+}
+
+@media(max-width:380px){
+  body{padding:16px 8px 32px}
+  .rooms{gap:6px}
+  .room-card{padding:14px 6px 12px}
+  .room-icon{font-size:1.4rem}
+  .room-name{font-size:.78rem}
+  .room-btn{height:36px;font-size:.72rem}
+  .puzzle-card{padding:18px}
+  .puzzle-question{font-size:.85rem}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>暗号の部屋</h1>
+    <div class="header-sub">4桁の暗証番号を解き明かせ</div>
+  </div>
+
+  <!-- START -->
+  <div class="start-view" id="startView">
+    <div class="start-content">
+      <div class="start-icon">&#x1f3af;</div>
+      <h1 class="start-title">PayPay獲得ゲーム</h1>
+      <p class="start-subtitle">3つの部屋に隠された暗号を解き明かし<br>秘密のコードを入手せよ</p>
+      <button class="start-btn" id="startBtn">ゲームスタート</button>
+    </div>
+  </div>
+
+  <!-- HUB -->
+  <div id="hubView">
+    <div class="rooms" id="roomsContainer"></div>
+    <div class="divider">&#9670;</div>
+    <div class="exit-card" id="exitCard">
+      <div class="exit-icon">&#x1f6aa;</div>
+      <div class="exit-title">最終脱出口</div>
+      <div class="exit-status" id="exitStatus">&#x1f512; 3つの謎を解くと開く</div>
+    </div>
+  </div>
+
+  <!-- PUZZLE -->
+  <div class="puzzle-view" id="puzzleView">
+    <div class="puzzle-header">
+      <button class="back-btn" id="backBtn">&#x2190; 戻る</button>
+      <span class="puzzle-room-name" id="puzzleRoomName"></span>
+    </div>
+    <div class="puzzle-card">
+      <div class="puzzle-flavor" id="puzzleFlavor"></div>
+      <div class="puzzle-question" id="puzzleQuestion"></div>
+      <div class="puzzle-input-row">
+        <input type="tel" id="puzzleInput" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="数字を入力" autocomplete="off">
+        <button id="puzzleSubmit">回答</button>
+      </div>
+      <div class="status-msg" id="puzzleStatus">&nbsp;</div>
+      <div class="hints-section" id="puzzleHints"></div>
+    </div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="final-view" id="finalView">
+    <div class="puzzle-header" style="margin-bottom:16px">
+      <button class="back-btn" id="finalBackBtn">&#x2190; 部屋に戻る</button>
+      <span class="puzzle-room-name">最終脱出口</span>
+    </div>
+    <div class="puzzle-card">
+      <div class="final-instruction" id="finalInstruction"></div>
+      <div class="final-input-row">
+        <input type="tel" id="finalInput" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder="-" autocomplete="off">
+        <button id="finalSubmit">開錠</button>
+      </div>
+      <div class="final-status-msg" id="finalStatus">&nbsp;</div>
+      <div class="hints-section" id="finalHints"></div>
+    </div>
+  </div>
+
+  <!-- CLEAR -->
+  <div class="clear-screen" id="clearScreen">
+    <div class="clear-icon">&#x1f513;</div>
+    <h2>脱出成功</h2>
+    <div class="clear-sub">4桁の暗証番号を解除しました</div>
+    <div class="clear-explain" id="clearExplain"></div>
+    <button class="clear-btn" id="resetBtn">最初から遊ぶ</button>
+  </div>
+
+</div>
+
+<div class="jumpscare" id="jumpscare"><canvas id="jumpscareCanvas"></canvas></div>
+
+<script>
+const GAME_DATA = {
+  puzzles: [
+    {
+      id: 1,
+      room: { name: "\u77F3\u7248\u306E\u9593", icon: "\u{1F3DB}\uFE0F" },
+      flavor: "\u3010\u767D\u3044\u90E8\u5C4B\u3092\u51FA\u308B\u3068\u3001\u53E4\u3073\u305F\u795E\u6BBF\u306E\u3088\u3046\u306A\u7A7A\u9593\u306B\u51FA\u305F\u3002\u58C1\u306B\u306F\u53E4\u4EE3\u306E\u77F3\u7248\u304C\u305A\u3089\u308A\u3068\u98FE\u3089\u308C\u3001\u661F\u3084\u592A\u967D\u3001\u6708\u3092\u6A21\u3057\u305F\u8A18\u53F7\u304C\u523B\u307E\u308C\u3066\u3044\u308B\u3002\u305D\u308C\u3089\u306F\u5168\u90E8\u3067\u0035\u679A\u3002\u3069\u3046\u3084\u3089\u4F55\u304B\u306E\u8A08\u7B97\u306E\u624B\u304C\u304B\u308A\u3089\u3057\u3044\u3002\u77F3\u7248\u306E\u8A18\u53F7\u3092\u89E3\u8AAD\u3059\u308C\u3070\u3001\u3055\u3089\u306B\u5148\u3078\u9032\u3081\u308B\u306F\u305A\u3060\u3002\u3011",
+      question: "\u53E4\u4EE3\u306E\u77F3\u7248\u306B\u523B\u307E\u308C\u305F\u8A18\u53F7\u304B\u3089\u2605\u306E\u5024\u3092\u6C42\u3081\u3088\u3002<br><br>\u2605 + \u2600 = 13<br>\u2605 + \u263D = 14<br>\u2600 + \u263D = 15<br><br>\u2605 = ?",
+      answer: "6",
+      hiddenNumber: 5,
+      hints: [
+        "3\u3064\u306E\u5F0F\u3092\u3059\u3079\u3066\u8DB3\u3057\u5408\u308F\u305B\u308B\u3068\u3001\u2605\u3001\u2600\u3001\u263D\u306E\u305D\u308C\u305E\u308C\u304C2\u3064\u305A\u3064\u51FA\u3066\u304D\u307E\u3059\u3002\u3053\u308C\u304B\u3089\u4F55\u304C\u5206\u304B\u308B\u3067\u3057\u3087\u3046\u304B\u3002",
+        "\u3059\u3079\u3066\u8DB3\u3059\u3068 2\u2605+2\u2600+2\u263D=42\u3001\u3064\u307E\u308A \u2605+\u2600+\u263D=21 \u3067\u3059\u3002\u2605+\u2600=13 \u306A\u306E\u3067 \u263D=8 \u304C\u6C42\u307E\u308A\u307E\u3059\u3002\u3042\u3068\u306F\u2605\u306E\u5024\u3092\u6C42\u3081\u308B\u3060\u3051\u3067\u3059\u3002"
+      ]
+    },
+    {
+      id: 2,
+      room: { name: "\u5C0B\u554F\u5BA4", icon: "\uD83D\uDCAC" },
+      flavor: "\u3010\u3055\u3089\u306B\u5965\u3078\u9032\u3080\u3068\u3001\u53D6\u8ABF\u5BA4\u306E\u3088\u3046\u306A\u90E8\u5C4B\u306B\u305F\u3069\u308A\u7740\u3044\u305F\u3002\u673A\u4E0A\u306E\u30D5\u30A1\u30A4\u30EB\u306B\u306F\u5148\u307B\u3069\u306E\u6697\u53F7\u306B\u95A2\u3059\u308B\u8A18\u9332\u304C\u3042\u308A\u3001\u5BB9\u7591\u8005\u306F\u0033\u4EBA\u3068\u3055\u308C\u3066\u3044\u308B\u3002\u305D\u308C\u305E\u308C\u8A3C\u8A00\u3092\u3057\u3066\u3044\u308B\u304C\u3001\u771F\u5B9F\u3092\u8A9E\u3063\u3066\u3044\u308B\u306E\u306F\u305F\u3060\u4E00\u4EBA\u3060\u3051\u3060\u3068\u3044\u3046\u3002\u8A3C\u8A00\u3092\u5206\u6790\u3059\u308C\u3070\u3001\u65B0\u305F\u306A\u60C5\u5831\u304C\u5F97\u3089\u308C\u308B\u3060\u308D\u3046\u3002\u3011",
+      question: "\u672C\u5F53\u306E\u3053\u3068\u3092\u8A00\u3063\u3066\u3044\u308B\u306E\u306F1\u4EBA\u3060\u3051\u3067\u3001\u72AF\u4EBA\u306F\u3053\u306E3\u4EBA\u306E\u3046\u3061\u306E1\u4EBA\u3067\u3059\u3002<br><br>A: \u300C\u0042\u304C\u72AF\u4EBA\u3060\u300D<br>B: \u300C\u0043\u304C\u72AF\u4EBA\u3060\u300D<br>C: \u300C\u79C1\u304C\u72AF\u4EBA\u3060\u300D<br><br>\u72AF\u4EBA\u306F\u8AB0\uFF1F\uFF08A=1, B=2, C=3 \u306E\u756A\u53F7\u3067\u7B54\u3048\u3088\uFF09",
+      answer: "2",
+      hiddenNumber: 3,
+      hints: [
+        "A\u304C\u672C\u5F53\u306E\u5834\u5408\u3001B\u306F\u5618\u3001C\u306F\u5618\u3067\u3059\u3002\u3053\u306E\u30B1\u30FC\u30B9\u3067\u77DB\u76FE\u304C\u306A\u3044\u304B\u691C\u8A3C\u3057\u3066\u307F\u307E\u3057\u3087\u3046\u3002\u540C\u69D8\u306BB\u304C\u672C\u5F53\u306E\u5834\u5408\u3001C\u304C\u672C\u5F53\u306E\u5834\u5408\u3082\u8ABF\u3079\u3066\u304F\u3060\u3055\u3044\u3002",
+        "A\u304C\u672C\u5F53\u306E\u30B1\u30FC\u30B9\u3068B\u304C\u672C\u5F53\u306E\u30B1\u30FC\u30B9\u3068C\u304C\u672C\u5F53\u306E\u30B1\u30FC\u30B9\u3001\u305D\u308C\u305E\u308C\u3092\u9806\u306B\u691C\u8A3C\u3057\u3066\u307F\u307E\u3057\u3087\u3046\u3002\u5404\u30B1\u30FC\u30B9\u3067\u672C\u5F53\u306E\u3053\u3068\u3092\u8A00\u3063\u3066\u3044\u308B\u4EBA\u304C\u4F55\u4EBA\u306B\u306A\u308B\u304B\u6570\u3048\u3066\u307F\u3066\u304F\u3060\u3055\u3044\u3002\u6761\u4EF6\u306B\u5408\u3046\u30B1\u30FC\u30B9\u306F\u3069\u308C\u3067\u3059\u304B\uFF1F"
+      ]
+    },
+    {
+      id: 3,
+      room: { name: "\u6697\u53F7\u5BA4", icon: "\uD83D\uDD10" },
+      flavor: "\u3010\u767D\u3044\u90E8\u5C4B\u3067\u76EE\u3092\u899A\u307E\u3057\u305F\u3002\u58C1\u3082\u5E8A\u3082\u5929\u4E95\u3082\u3059\u3079\u3066\u771F\u3063\u767D\u3067\u3001\u552F\u4E00\u3042\u308B\u306E\u306F\u6570\u5B57\u306E\u7F85\u5217\u3060\u3051\u3060\u3002\u3053\u306E\u7121\u6A5F\u8CEA\u306A\u7A7A\u9593\u306B\u306F\u30C9\u30A2\u304C\u0031\u3064\u3082\u306A\u304F\u3001\u9589\u3058\u8FBC\u3081\u3089\u308C\u305F\u3053\u3068\u3092\u609F\u308B\u3002\u307E\u305A\u306F\u3053\u306E\u6570\u5B57\u306E\u898F\u5247\u6027\u3092\u898B\u3064\u3051\u51FA\u3055\u306A\u3051\u308C\u3070\u306A\u3089\u306A\u3044\u3002\u3011",
+      question: "\u6B21\u306E\u6570\u5B57\u306B\u306F\u3001\u3042\u308B\u5909\u63DB\u898F\u5247\u304C\u3042\u308A\u307E\u3059\u3002<br><br>53 \u2192 8<br>36 \u2192 9<br>44 \u2192 8<br>27 \u2192 9<br><br>\u540C\u3058\u898F\u5247\u3067\u5909\u63DB\u3059\u308B\u3068\u300171 \u2192 ?",
+      answer: "8",
+      hiddenNumber: 1,
+      hints: [
+        "\u54042\u6841\u306E\u6570\u5B57\u3092\u3001\u5341\u306E\u4F4D\u3068\u4E00\u306E\u4F4D\u306B\u5206\u89E3\u3057\u3066\u8003\u3048\u3066\u307F\u307E\u3057\u3087\u3046\u3002",
+        "\u5404\u6570\u5B57\u306E\u5341\u306E\u4F4D\u3068\u4E00\u306E\u4F4D\u3092\u8DB3\u3057\u3066\u307F\u307E\u3057\u3087\u3046\u300253\u21928, 36\u21929 \u3068\u306A\u308A\u307E\u3059\u3002\u6B8B\u308A\u306E\u4F8B\u3067\u3082\u540C\u3058\u898F\u5247\u304C\u6210\u308A\u7ACB\u3064\u304B\u78BA\u8A8D\u3057\u300171\u306B\u9069\u7528\u3057\u3066\u307F\u3066\u304F\u3060\u3055\u3044\u3002"
+      ]
+    }
+  ],
+
+  finalPuzzle: {
+    instruction: "3\u3064\u306E\u90E8\u5C4B\u306E\u8B0E\u3092\u3059\u3079\u3066\u89E3\u304D\u660E\u304B\u3059\u3068\u3001\u5965\u306E\u58C1\u304C\u4F4E\u3044\u97F3\u3092\u7ACB\u3066\u3066\u52D5\u304D\u59CB\u3081\u305F\u3002\u73FE\u308C\u305F\u306E\u306F\u91CD\u539A\u306A\u9244\u306E\u6249\u3002\u4E2D\u592E\u306B\u306F\u6570\u5B57\u3092\u5165\u529B\u3059\u308B\u30ED\u30C3\u30AF\u30D1\u30CD\u30EB\u304C\u57CB\u3081\u8FBC\u307E\u308C\u3066\u3044\u308B\u3002\u3053\u308C\u307E\u3067\u306E\u30B3\u30FC\u30C9\u3092\u57FA\u306B\u3001\u6700\u5F8C\u306E1\u6841\u3092\u6253\u3061\u8FBC\u3081\u2015\u2015\u3002<br><br>\u5404\u5BA4\u306B\u6B8B\u3055\u308C\u305F\u5FAE\u304B\u306A\u56C1\u304D\u3092\u91CD\u306D\u5408\u308F\u305B\u308C\u3070\u3001\u6700\u5F8C\u306E1\u6841\u304C\u6D6E\u304B\u3073\u4E0A\u304C\u308B\u3002<br><br>3\u3064\u306E\u8B0E\u306E\u7B54\u3048\u30671\u301C3\u6841\u76EE\u306F\u6C7A\u307E\u308A\u307E\u3057\u305F\u3002\u6700\u5F8C\u306E4\u6841\u76EE\u3060\u3051\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002<br><br>\u30D2\u30F3\u30C8\u304C\u5FC5\u8981\u306A\u3089\u4E0B\u306E\u30DC\u30BF\u30F3\u3092\u958B\u3044\u3066\u304F\u3060\u3055\u3044\u3002",
+    hints: [
+      "\u5404\u554F\u984C\u306E\u5192\u982D\u6587\uFF08\u3010 \u3011\u3067\u56F2\u307E\u308C\u305F\u90E8\u5206\uFF09\u306B\u3001\u7B54\u3048\u3068\u306F\u5225\u306E\u6570\u5B57\u304C\u96A0\u308C\u3066\u3044\u307E\u3059\u3002\u4E00\u5EA6\u30D2\u30F3\u30C8\u306B\u623B\u3063\u3066\u78BA\u8A8D\u3057\u3066\u307F\u307E\u3057\u3087\u3046\u3002",
+      "\u8B0E\u2460\u306E\u5192\u982D\u6587\u306B\u306F\u300C5\u300D\u3001\u8B0E\u2461\u306B\u306F\u300C3\u300D\u3001\u8B0E\u2462\u306B\u306F\u300C1\u300D\u304C\u96A0\u308C\u3066\u3044\u307E\u3059\u3002\u3053\u308C\u3089\u3092\u3059\u3079\u3066\u8DB3\u3057\u305F 5+3+1=9 \u306E\u4E0B\u4E00\u6841\u300C9\u300D\u304C4\u6841\u76EE\u306E\u6570\u5B57\u3067\u3059\u3002"
+    ]
+  },
+
+  getFinalAnswer() {
+    const digits = this.puzzles.map(p => parseInt(p.answer));
+    const hiddenSum = this.puzzles.reduce((s, p) => s + p.hiddenNumber, 0);
+    return digits.join('') + (hiddenSum % 10);
+  },
+
+  getExplanation() {
+    const d = this.puzzles.map(p => p.answer);
+    const h = this.puzzles.map(p => p.hiddenNumber);
+    const total = h.reduce((a, b) => a + b, 0);
+    const fourth = total % 10;
+    return [
+      "\u3010\u30B3\u30FC\u30C9\u306E\u5C0E\u51FA\u65B9\u6CD5\u3011",
+      "",
+      "\u2460 \u8B0E\u2460\u306E\u6B63\u89E3 = " + d[0],
+      "\u2461 \u8B0E\u2461\u306E\u6B63\u89E3 = " + d[1],
+      "\u2462 \u8B0E\u2462\u306E\u6B63\u89E3 = " + d[2],
+      "",
+      "\u3053\u308C\u3089\u30921\u301C3\u6841\u76EE\u3068\u3057\u307E\u3059\u3002",
+      "",
+      "\u2463 4\u6841\u76EE\u306E\u5C0E\u51FA:",
+      "\u5404\u554F\u984C\u306E\u5192\u982D\u6587\u306B\u96A0\u3055\u308C\u305F\u6570\u5B57\u3092\u62FE\u3044\u307E\u3059\u3002",
+      "\u8B0E\u2460: \u300C" + h[0] + "\u3064\u306E\u77F3\u7248\u300D\u2192 " + h[0],
+      "\u8B0E\u2461: \u300C" + h[1] + "\u4EBA\u306E\u5BB9\u7591\u8005\u300D\u2192 " + h[1],
+      "\u8B0E\u2462: \u300C" + h[2] + "\u3064\u306E\u7ACB\u65B9\u4F53\u300D\u2192 " + h[2],
+      "\u5408\u8A08: " + h.join(" + ") + " = " + total,
+      "\u4E0B\u4E00\u6841: " + fourth,
+      "",
+      "\u3088\u3063\u3066\u3001\u6700\u7D42\u30B3\u30FC\u30C9\u306F",
+      d[0] + "-" + d[1] + "-" + d[2] + "-" + fourth + " = " + this.getFinalAnswer(),
+      "\u3068\u306A\u308A\u307E\u3059\u3002"
+    ].join("\n");
+  }
+};
+
+const state = {
+  solvedPuzzles: [false, false, false],
+  currentView: 'hub',
+  activePuzzle: null,
+  finalUnlocked: false,
+  cleared: false
+};
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderHub() {
+  const container = document.getElementById('roomsContainer');
+  container.innerHTML = '';
+  GAME_DATA.puzzles.forEach((puzzle, idx) => {
+    const card = document.createElement('div');
+    card.className = 'room-card' + (state.solvedPuzzles[idx] ? ' solved' : '') + (idx > 0 && !state.solvedPuzzles[idx-1] ? ' locked' : '');
+    card.dataset.index = idx;
+    card.innerHTML =
+      '<div class="room-check">\u2705</div>' +
+      '<div class="room-lock">' + (state.solvedPuzzles[idx] ? '' : (idx === 0 || state.solvedPuzzles[idx-1] ? '' : '\uD83D\uDD12')) + '</div>' +
+      '<div class="room-icon">' + puzzle.room.icon + '</div>' +
+      '<div class="room-name">' + escapeHtml(puzzle.room.name) + '</div>' +
+      '<div class="room-status">' + (state.solvedPuzzles[idx] ? '\u2713 \u89E3\u6C7A\u6E08' : (idx === 0 || state.solvedPuzzles[idx-1] ? '\u89E3\u304F\u3079\u304D\u8B0E' : '\uD83D\uDD12 \u9589\u9396')) + '</div>' +
+      '<button class="room-btn" data-index="' + idx + '">' + (state.solvedPuzzles[idx] ? '\u518D\u89E3\u304F' : '\u5165\u308B') + '</button>';
+    if (!(idx > 0 && !state.solvedPuzzles[idx-1])) {
+      card.addEventListener('click', function() { showPuzzle(idx); });
+    }
+    card.querySelector('.room-btn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      showPuzzle(idx);
+    });
+    container.appendChild(card);
+  });
+
+  const allSolved = state.solvedPuzzles.every(Boolean);
+  const exitCard = document.getElementById('exitCard');
+  const exitStatus = document.getElementById('exitStatus');
+  if (allSolved) {
+    exitCard.className = 'exit-card unlocked';
+    exitStatus.textContent = '\uD83D\uDD13 \u30BF\u30C3\u30D7\u3057\u3066\u5165\u308B';
+    exitCard.onclick = function() { showFinal(); };
+  } else {
+    exitCard.className = 'exit-card';
+    const solved = state.solvedPuzzles.filter(Boolean).length;
+    exitStatus.textContent = '\uD83D\uDD12 ' + solved + '/3 \u89E3\u304F\u3068\u958B\u304F';
+    exitCard.onclick = null;
+  }
+}
+
+function showPuzzle(idx) {
+  state.currentView = 'puzzle';
+  state.activePuzzle = idx;
+  const puzzle = GAME_DATA.puzzles[idx];
+
+  document.getElementById('hubView').style.display = 'none';
+  document.getElementById('puzzleView').style.display = 'block';
+  document.getElementById('finalView').style.display = 'none';
+  document.getElementById('clearScreen').classList.remove('visible');
+
+  document.getElementById('puzzleRoomName').textContent = puzzle.room.name;
+  const flavor = document.getElementById('puzzleFlavor');
+  flavor.textContent = puzzle.flavor;
+  if (state.solvedPuzzles[0] && state.solvedPuzzles[1] && state.solvedPuzzles[2]) {
+    flavor.classList.add('highlighted');
+  } else {
+    flavor.classList.remove('highlighted');
+  }
+  document.getElementById('puzzleQuestion').innerHTML = puzzle.question;
+
+  const input = document.getElementById('puzzleInput');
+  const submit = document.getElementById('puzzleSubmit');
+  const status = document.getElementById('puzzleStatus');
+
+  input.value = '';
+  input.classList.remove('wrong');
+  input.disabled = state.solvedPuzzles[idx];
+  submit.disabled = state.solvedPuzzles[idx];
+  status.innerHTML = state.solvedPuzzles[idx] ? '\u2713 \u6B63\u89E3\u6E08\u307F' : '\u00a0';
+  status.className = 'status-msg' + (state.solvedPuzzles[idx] ? ' correct' : '');
+
+  const hintsContainer = document.getElementById('puzzleHints');
+  hintsContainer.innerHTML = '';
+  puzzle.hints.forEach(function(hint, hIdx) {
+    const btn = document.createElement('button');
+    btn.className = 'hint-btn';
+    btn.dataset.hint = hIdx;
+    btn.innerHTML = '<span class="hint-label">[\u30D2\u30F3\u30C8' + (hIdx + 1) + ']</span>';
+    btn.addEventListener('click', function() { toggleHint('puzzleView', hIdx); });
+    const content = document.createElement('div');
+    content.className = 'hint-content';
+    content.dataset.hint = hIdx;
+    content.textContent = hint;
+    hintsContainer.appendChild(btn);
+    hintsContainer.appendChild(content);
+  });
+}
+
+function toggleHint(viewId, hintIdx) {
+  const view = document.getElementById(viewId);
+  const contents = view.querySelectorAll('.hint-content[data-hint="' + hintIdx + '"]');
+  contents.forEach(function(c) { c.classList.toggle('open'); });
+}
+
+function showHub() {
+  state.currentView = 'hub';
+  state.activePuzzle = null;
+  document.getElementById('startView').style.display = 'none';
+  document.getElementById('hubView').style.display = 'block';
+  document.getElementById('puzzleView').style.display = 'none';
+  document.getElementById('finalView').style.display = 'none';
+  document.getElementById('clearScreen').classList.remove('visible');
+  renderHub();
+}
+
+function triggerJumpscare() {
+  const el = document.getElementById('jumpscare');
+  const canvas = document.getElementById('jumpscareCanvas');
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const w = canvas.width, h = canvas.height;
+  const start = performance.now();
+  const duration = 1200;
+  let frameId;
+
+  el.classList.add('active');
+
+  function draw(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+
+    const imageData = ctx.createImageData(w, h);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const noise = Math.random() * 255;
+      data[i] = noise;
+      data[i + 1] = noise;
+      data[i + 2] = noise;
+      data[i + 3] = 255;
+    }
+    ctx.putImageData(imageData, 0, 0);
+
+    const barCount = 4 + Math.floor(Math.random() * 8);
+    for (let i = 0; i < barCount; i++) {
+      const y = Math.random() * h;
+      const bh = 2 + Math.random() * 16;
+      const bx = Math.random() * 40 - 20;
+      const bw = w * (0.3 + Math.random() * 0.7);
+      ctx.fillStyle = 'rgba(' + Math.floor(Math.random() * 255) + ',0,0,' + (0.3 + Math.random() * 0.5) + ')';
+      ctx.fillRect(bx, y, bw, bh);
+    }
+
+    if (progress < 0.7) {
+      const sx = (Math.random() - 0.5) * 30;
+      const sy = (Math.random() - 0.5) * 20;
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.3 * (1 - progress)) + ')';
+      ctx.fillRect(sx < 0 ? 0 : w - Math.abs(sx), 0, Math.abs(sx), h);
+      ctx.fillRect(0, sy < 0 ? 0 : h - Math.abs(sy), w, Math.abs(sy));
+    }
+
+    if (progress < 1) {
+      frameId = requestAnimationFrame(draw);
+    } else {
+      el.classList.remove('active');
+      ctx.clearRect(0, 0, w, h);
+    }
+  }
+
+  frameId = requestAnimationFrame(draw);
+}
+
+function handlePuzzleSubmit() {
+  const idx = state.activePuzzle;
+  if (idx === null || state.solvedPuzzles[idx]) return;
+
+  const puzzle = GAME_DATA.puzzles[idx];
+  const input = document.getElementById('puzzleInput');
+  const status = document.getElementById('puzzleStatus');
+  const val = input.value.trim();
+
+  if (!val) {
+    status.textContent = '\u6570\u5B57\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044';
+    status.className = 'status-msg wrong';
+    return;
+  }
+  if (val === puzzle.answer) {
+    state.solvedPuzzles[idx] = true;
+    status.textContent = '\u2713 \u6B63\u89E3\uFF01';
+    status.className = 'status-msg correct';
+    input.disabled = true;
+    document.getElementById('puzzleSubmit').disabled = true;
+    setTimeout(function() { showHub(); }, 800);
+  } else {
+    status.textContent = '\u4E0D\u6B63\u89E3...';
+    status.className = 'status-msg wrong';
+    input.classList.add('wrong');
+    triggerJumpscare();
+    setTimeout(function() { input.classList.remove('wrong'); }, 500);
+  }
+}
+
+function showFinal() {
+  state.currentView = 'final';
+  document.getElementById('hubView').style.display = 'none';
+  document.getElementById('puzzleView').style.display = 'none';
+  document.getElementById('finalView').style.display = 'block';
+  document.getElementById('clearScreen').classList.remove('visible');
+
+  document.getElementById('finalInstruction').innerHTML = GAME_DATA.finalPuzzle.instruction;
+  document.getElementById('finalInput').value = '';
+  document.getElementById('finalInput').disabled = false;
+  document.getElementById('finalSubmit').disabled = false;
+  document.getElementById('finalStatus').innerHTML = '\u00a0';
+  document.getElementById('finalStatus').style.color = '';
+  document.getElementById('finalInput').classList.remove('wrong');
+
+  const hintsContainer = document.getElementById('finalHints');
+  hintsContainer.innerHTML = '';
+  GAME_DATA.finalPuzzle.hints.forEach(function(hint, hIdx) {
+    const btn = document.createElement('button');
+    btn.className = 'hint-btn';
+    btn.dataset.hint = hIdx;
+    btn.innerHTML = '<span class="hint-label">[\u30D2\u30F3\u30C8' + (hIdx + 1) + ']</span>';
+    btn.addEventListener('click', function() { toggleHint('finalView', hIdx); });
+    const content = document.createElement('div');
+    content.className = 'hint-content';
+    content.dataset.hint = hIdx;
+    content.textContent = hint;
+    hintsContainer.appendChild(btn);
+    hintsContainer.appendChild(content);
+  });
+}
+
+function handleFinalSubmit() {
+  if (state.cleared) return;
+  const input = document.getElementById('finalInput');
+  const status = document.getElementById('finalStatus');
+  const val = input.value.trim();
+
+  if (!val || val.length !== 1) {
+    status.textContent = '\u6700\u5F8C\u306E1\u6841\uFF084\u6841\u76EE\uFF09\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044';
+    status.style.color = 'var(--error)';
+    return;
+  }
+  const fullAnswer = GAME_DATA.getFinalAnswer();
+  if (val === fullAnswer[3]) {
+    state.cleared = true;
+    status.textContent = '\u2713 \u6B63\u89E3\uFF01\u8131\u51FA\u6210\u529F\uFF01';
+    status.style.color = 'var(--accent)';
+    input.disabled = true;
+    document.getElementById('finalSubmit').disabled = true;
+    setTimeout(showClearScreen, 600);
+  } else {
+    status.textContent = '\u4E0D\u6B63\u89E3...';
+    status.style.color = 'var(--error)';
+    input.classList.add('wrong');
+    triggerJumpscare();
+    setTimeout(function() { input.classList.remove('wrong'); }, 500);
+  }
+}
+
+function showClearScreen() {
+  document.getElementById('finalView').style.display = 'none';
+  const cs = document.getElementById('clearScreen');
+  cs.classList.add('visible');
+  document.getElementById('clearExplain').textContent = GAME_DATA.getExplanation();
+  cs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetGame() {
+  state.solvedPuzzles = [false, false, false];
+  state.currentView = 'hub';
+  state.activePuzzle = null;
+  state.finalUnlocked = false;
+  state.cleared = false;
+
+  document.getElementById('startView').style.display = 'none';
+  document.getElementById('clearScreen').classList.remove('visible');
+  document.getElementById('finalView').style.display = 'none';
+  document.getElementById('puzzleView').style.display = 'none';
+  document.getElementById('hubView').style.display = 'block';
+
+  document.getElementById('finalInput').value = '';
+  document.getElementById('finalInput').disabled = false;
+  document.getElementById('finalSubmit').disabled = false;
+  document.getElementById('finalStatus').innerHTML = '\u00a0';
+  document.getElementById('finalStatus').style.color = '';
+
+  renderHub();
+}
+
+function init() {
+  document.getElementById('backBtn').addEventListener('click', function() {
+    state.activePuzzle = null;
+    showHub();
+  });
+  document.getElementById('finalBackBtn').addEventListener('click', function() {
+    showHub();
+  });
+
+  document.getElementById('puzzleSubmit').addEventListener('click', handlePuzzleSubmit);
+  document.getElementById('puzzleInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') handlePuzzleSubmit();
+  });
+  document.getElementById('puzzleInput').addEventListener('input', function() {
+    this.classList.remove('wrong');
+    document.getElementById('puzzleStatus').className = 'status-msg';
+    document.getElementById('puzzleStatus').innerHTML = '\u00a0';
+  });
+
+  document.getElementById('finalSubmit').addEventListener('click', handleFinalSubmit);
+  document.getElementById('finalInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') handleFinalSubmit();
+  });
+  document.getElementById('finalInput').addEventListener('input', function() {
+    this.classList.remove('wrong');
+    document.getElementById('finalStatus').innerHTML = '\u00a0';
+    document.getElementById('finalStatus').style.color = '';
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', resetGame);
+  document.getElementById('startBtn').addEventListener('click', showHub);
+  document.getElementById('startView').style.display = 'flex';
+  document.getElementById('hubView').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
